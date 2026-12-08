@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Compteur Multi-Variables RPG</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter et Cinzel pour une touche RPG subtile -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        rpg: ['Cinzel', 'serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            950: '#0b0f19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Désactiver le zoom au double-tap sur mobile pour les boutons */
+        button, input {
+            touch-action: manipulation;
+        }
+        /* Masquer les flèches par défaut des inputs numériques */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Animation douce pour les modales */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate {
+            animation: fadeIn 0.18s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200 pb-24">
+
+    <!-- EN-TÊTE FIXE -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+        <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow-md shadow-amber-500/20 text-slate-950">
+                    <!-- Icône Dé à 20 faces (SVG) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
+                        <line x1="12" y1="22" x2="12" y2="15.5"/>
+                        <polyline points="22 8.5 12 15.5 2 8.5"/>
+                        <polyline points="2 15.5 12 8.5 22 15.5"/>
+                        <line x1="12" y1="2" x2="12" y2="8.5"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-rpg font-bold text-lg tracking-wide text-slate-100 leading-tight">Compagnon</h1>
+                    <p class="text-[11px] text-slate-400 font-medium" id="player-count-label">0 joueur actif</p>
+                </div>
+            </div>
+
+            <!-- Bouton de configuration des variables globales -->
+            <button onclick="openVariablesModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-750 active:bg-slate-700 text-amber-400 border border-slate-700/80 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span>Variables</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-xl w-full mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+        <!-- FORMULAIRE RAPIDE D'AJOUT DE JOUEUR -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md">
+            <form id="add-player-form" class="space-y-3">
+                <div class="flex gap-2">
+                    <input type="text" id="new-player-name" placeholder="Nom du joueur (ex: Aragorn)..." required
+                        class="flex-1 bg-slate-950 border border-slate-700/80 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition-all">
+                    <button type="submit" class="bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-1.5 shadow-md shadow-amber-500/10 transition-all shrink-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        <span>Ajouter</span>
+                    </button>
+                </div>
+
+                <!-- Accordéon optionnel pour valeurs initiales -->
+                <div>
+                    <button type="button" onclick="toggleInitValues()" class="text-xs text-slate-400 hover:text-slate-300 flex items-center gap-1 py-0.5">
+                        <span id="init-toggle-icon" class="transition-transform duration-200">▸</span>
+                        <span>Valeurs de départ personnalisées (défaut : 1, 0, 0)</span>
+                    </button>
+                    <div id="init-values-panel" class="hidden grid-cols-3 gap-2 pt-2.5 mt-1 border-t border-slate-800/80">
+                        <div>
+                            <label id="label-init-v1" class="block text-[11px] font-medium text-indigo-400 mb-1 truncate">Niveau</label>
+                            <input type="number" id="new-v1" value="1" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-sm text-center text-white focus:border-indigo-500 outline-none">
+                        </div>
+                        <div>
+                            <label id="label-init-v2" class="block text-[11px] font-medium text-emerald-400 mb-1 truncate">XP</label>
+                            <input type="number" id="new-v2" value="0" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-sm text-center text-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label id="label-init-v3" class="block text-[11px] font-medium text-amber-400 mb-1 truncate">Or</label>
+                            <input type="number" id="new-v3" value="0" class="w-full bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-sm text-center text-white focus:border-amber-500 outline-none">
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- LISTE DES CARTES JOUEURS -->
+        <section id="players-list" class="space-y-3.5">
+            <!-- Les cartes joueurs sont injectées ici dynamiquement -->
+        </section>
+
+        <!-- ÉTAT VIDE -->
+        <div id="empty-state" class="hidden text-center py-12 px-4 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl">
+            <div class="w-12 h-12 rounded-full bg-slate-800/80 text-slate-500 flex items-center justify-center mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            </div>
+            <h3 class="text-slate-300 font-semibold text-sm">Aucun joueur dans la partie</h3>
+            <p class="text-slate-500 text-xs mt-1 max-w-xs mx-auto">Ajoutez un premier joueur ci-dessus pour suivre ses niveaux, points d'expérience et pièces d'or.</p>
+        </div>
+
+        <!-- BARRE D'OUTILS BAS DE PAGE (EXPORT / IMPORT / RESET) -->
+        <footer class="pt-4 pb-6 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+                <button onclick="openDataModal('export')" class="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>Exporter</span>
+                </button>
+                <button onclick="openDataModal('import')" class="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 px-3 py-2 rounded-xl flex items-center gap-1.5 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Importer</span>
+                </button>
+            </div>
+            <button onclick="confirmResetAll()" class="text-rose-400/80 hover:text-rose-400 hover:bg-rose-950/30 px-3 py-2 rounded-xl transition-colors">
+                Tout réinitialiser
+            </button>
+        </footer>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 1 : CONFIGURATION DES NOMS DES 3 VARIABLES                     -->
+    <!-- ===================================================================== -->
+    <div id="variables-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-base text-white flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    Noms des 3 variables
+                </h2>
+                <button onclick="closeModal('variables-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Personnalisez les compteurs selon votre jeu (ex: PV, Mana, Flèches ou Points, Victoires, Fautes).</p>
+            
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-indigo-400 mb-1">Variable 1 (Badge principal)</label>
+                    <input type="text" id="input-var-0" maxlength="18" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-emerald-400 mb-1">Variable 2</label>
+                    <input type="text" id="input-var-1" maxlength="18" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-amber-400 mb-1">Variable 3</label>
+                    <input type="text" id="input-var-2" maxlength="18" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:border-amber-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Presets rapides -->
+            <div class="mt-4 pt-3 border-t border-slate-800">
+                <span class="block text-[11px] text-slate-500 mb-2">Modèles rapides :</span>
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="applyPreset('Niveau', 'XP', 'Or')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">RPG (Niveau/XP/Or)</button>
+                    <button type="button" onclick="applyPreset('PV', 'Mana', 'Endurance')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Combat (PV/Mana/End.)</button>
+                    <button type="button" onclick="applyPreset('Score', 'Manches', 'Bonus')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Société (Score/Manches/Bonus)</button>
+                </div>
+            </div>
+
+            <div class="mt-5 flex gap-2">
+                <button onclick="closeModal('variables-modal')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-sm">Annuler</button>
+                <button onclick="saveVariables()" class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 2 : AJUSTEMENT RAPIDE (+/- MONTANT PERSONNALISÉ)               -->
+    <!-- ===================================================================== -->
+    <div id="adjust-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-1">
+                <h2 id="adjust-modal-title" class="font-bold text-base text-white">Modifier la valeur</h2>
+                <button onclick="closeModal('adjust-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p id="adjust-modal-subtitle" class="text-xs text-slate-400 mb-4">Joueur • Actuel : 0</p>
+
+            <!-- Boutons rapides tactiles -->
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button type="button" onclick="quickApplyDelta(-100)" class="bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/50 text-rose-300 font-bold py-2.5 rounded-xl text-xs">-100</button>
+                <button type="button" onclick="quickApplyDelta(-10)" class="bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/50 text-rose-300 font-bold py-2.5 rounded-xl text-xs">-10</button>
+                <button type="button" onclick="quickApplyDelta(10)" class="bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-800/50 text-emerald-300 font-bold py-2.5 rounded-xl text-xs">+10</button>
+                <button type="button" onclick="quickApplyDelta(100)" class="bg-emerald-950/60 hover:bg-emerald-900/70 border border-emerald-800/50 text-emerald-300 font-bold py-2.5 rounded-xl text-xs">+100</button>
+                
+                <button type="button" onclick="quickApplyDelta(-50)" class="bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/30 text-rose-300 font-semibold py-2 rounded-xl text-xs">-50</button>
+                <button type="button" onclick="quickApplyDelta(-5)" class="bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/30 text-rose-300 font-semibold py-2 rounded-xl text-xs">-5</button>
+                <button type="button" onclick="quickApplyDelta(5)" class="bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/30 text-emerald-300 font-semibold py-2 rounded-xl text-xs">+5</button>
+                <button type="button" onclick="quickApplyDelta(50)" class="bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800/30 text-emerald-300 font-semibold py-2 rounded-xl text-xs">+50</button>
+            </div>
+
+            <!-- Saisie personnalisée -->
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 space-y-3">
+                <label class="block text-xs text-slate-400">Montant personnalisé ou nouvelle valeur :</label>
+                <input type="number" id="adjust-custom-input" placeholder="Ex: 250" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-lg font-bold text-center text-white focus:border-amber-500 outline-none">
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="applyCustomOperation('sub')" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs">Retirer (-)</button>
+                    <button type="button" onclick="applyCustomOperation('set')" class="bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-xl text-xs">Fixer (=)</button>
+                    <button type="button" onclick="applyCustomOperation('add')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs">Ajouter (+)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 3 : NOTES DÉTAILLÉES DU JOUEUR                                 -->
+    <!-- ===================================================================== -->
+    <div id="notes-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl modal-animate flex flex-col max-h-[85vh]">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <h2 id="notes-modal-title" class="font-bold text-base text-white">Notes du joueur</h2>
+                </div>
+                <button onclick="closeModal('notes-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            
+            <textarea id="notes-textarea" rows="7" placeholder="Écrivez ici l'inventaire, les compétences, les effets de statut ou l'historique du joueur..."
+                class="w-full flex-1 bg-slate-950 border border-slate-700/90 focus:border-amber-500 rounded-xl p-3.5 text-sm text-slate-100 placeholder-slate-600 outline-none resize-none leading-relaxed"></textarea>
+
+            <div class="mt-4 flex gap-2">
+                <button onclick="clearCurrentNote()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/40 border border-transparent hover:border-rose-800/40 transition-colors">Effacer</button>
+                <div class="flex-1"></div>
+                <button onclick="closeModal('notes-modal')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-4 py-2.5 rounded-xl text-sm">Fermer</button>
+                <button onclick="savePlayerNote()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm">Sauvegarder</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 4 : EXPORT / IMPORT DE SAUVEGARDE                              -->
+    <!-- ===================================================================== -->
+    <div id="data-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-2">
+                <h2 id="data-modal-title" class="font-bold text-base text-white">Exporter les données</h2>
+                <button onclick="closeModal('data-modal')" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <p id="data-modal-desc" class="text-xs text-slate-400 mb-3">Copiez ce code de sauvegarde pour le transférer sur un autre appareil.</p>
+            
+            <textarea id="data-textarea" rows="5" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-300 focus:border-amber-500 outline-none break-all"></textarea>
+
+            <div class="mt-4 flex gap-2">
+                <button onclick="closeModal('data-modal')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-sm">Fermer</button>
+                <button id="data-action-btn" onclick="handleDataAction()" class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">Copier le code</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 5 : CONFIRMATION PERSONNALISÉE (SANS ALERT/CONFIRM NATIF)      -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-xs p-5 shadow-2xl modal-animate text-center">
+            <div class="w-11 h-11 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </div>
+            <h3 id="confirm-title" class="font-bold text-base text-white mb-1">Supprimer ce joueur ?</h3>
+            <p id="confirm-message" class="text-xs text-slate-400 mb-5">Cette action est irréversible.</p>
+            <div class="flex gap-2">
+                <button onclick="closeModal('confirm-modal')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 rounded-xl text-sm">Annuler</button>
+                <button id="confirm-yes-btn" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-sm">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST FLOTTANTE -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-700 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-text">Action effectuée</span>
+    </div>
+
+    <!-- SCRIPT APPLICATIF -->
+    <script>
+        // Clé de stockage localStorage
+        const STORAGE_KEY = 'rpg_multi_tracker_v1';
+
+        // État global de l'application
+        let appState = {
+            variables: ['Niveau', 'XP', 'Or'],
+            players: []
+        };
+
+        // Contextes temporaires pour les modales
+        let activeAdjustContext = { playerId: null, varIndex: null };
+        let activeNotePlayerId = null;
+        let currentDataMode = 'export';
+        let pendingConfirmAction = null;
+
+        // Initialisation au chargement de la page
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+
+            // Gestion de la soumission du formulaire d'ajout de joueur
+            document.getElementById('add-player-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                addPlayer();
+            });
+        });
+
+        // Charger depuis localStorage
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.variables) && parsed.variables.length === 3) {
+                        appState.variables = parsed.variables;
+                    }
+                    if (parsed && Array.isArray(parsed.players)) {
+                        appState.players = parsed.players;
+                    }
+                } else {
+                    // Données de démonstration au tout premier lancement
+                    appState.players = [
+                        {
+                            id: generateId(),
+                            name: 'Joueur 1',
+                            values: [1, 0, 50],
+                            notes: 'Équipement de départ : Épée courte, 2 potions de soin.'
+                        }
+                    ];
+                    saveState();
+                }
+            } catch (err) {
+                console.error('Erreur lors du chargement des données :', err);
+            }
+        }
+
+        // Sauvegarder dans localStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                showToast('Erreur de sauvegarde locale');
+            }
+        }
+
+        // Générer un identifiant unique
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        // Échapper le HTML pour éviter les injections XSS
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Afficher/Masquer l'accordéon des valeurs initiales
+        function toggleInitValues() {
+            const panel = document.getElementById('init-values-panel');
+            const icon = document.getElementById('init-toggle-icon');
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                panel.classList.add('grid');
+                icon.style.transform = 'rotate(90deg)';
+            } else {
+                panel.classList.add('hidden');
+                panel.classList.remove('grid');
+                icon.style.transform = 'rotate(0deg)';
+            }
+        }
+
+        // Ajouter un nouveau joueur
+        function addPlayer() {
+            const nameInput = document.getElementById('new-player-name');
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            const v1 = parseInt(document.getElementById('new-v1').value, 10) || 0;
+            const v2 = parseInt(document.getElementById('new-v2').value, 10) || 0;
+            const v3 = parseInt(document.getElementById('new-v3').value, 10) || 0;
+
+            appState.players.push({
+                id: generateId(),
+                name: name,
+                values: [v1, v2, v3],
+                notes: ''
+            });
+
+            nameInput.value = '';
+            saveState();
+            renderAll();
+            showToast(`${name} ajouté`);
+        }
+
+        // Modifier rapidement une variable (+1 / -1)
+        function updatePlayerValue(playerId, varIndex, delta) {
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+            player.values[varIndex] = (Number(player.values[varIndex]) || 0) + delta;
+            saveState();
+            renderPlayers();
+        }
+
+        // Modifier le nom d'un joueur en ligne
+        function startEditPlayerName(playerId) {
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const titleEl = document.getElementById(`player-name-${playerId}`);
+            if (!titleEl) return;
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = player.name;
+            input.className = 'bg-slate-950 border border-amber-500 rounded-lg px-2 py-0.5 text-base font-bold text-white outline-none w-full max-w-[200px]';
+            
+            const commitName = () => {
+                const newName = input.value.trim();
+                if (newName) {
+                    player.name = newName;
+                    saveState();
+                }
+                renderPlayers();
+            };
+
+            input.addEventListener('blur', commitName);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') commitName();
+                if (e.key === 'Escape') renderPlayers();
+            });
+
+            titleEl.replaceWith(input);
+            input.focus();
+            input.select();
+        }
+
+        // Rendu complet de l'interface
+        function renderAll() {
+            // Mettre à jour les labels du formulaire d'ajout
+            document.getElementById('label-init-v1').textContent = appState.variables[0];
+            document.getElementById('label-init-v2').textContent = appState.variables[1];
+            document.getElementById('label-init-v3').textContent = appState.variables[2];
+
+            renderPlayers();
+        }
+
+        // Rendu de la liste des joueurs
+        function renderPlayers() {
+            const listEl = document.getElementById('players-list');
+            const emptyEl = document.getElementById('empty-state');
+            const countEl = document.getElementById('player-count-label');
+
+            const count = appState.players.length;
+            countEl.textContent = count === 0 ? 'Aucun joueur' : `${count} joueur${count > 1 ? 's' : ''}`;
+
+            if (count === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+
+            // Couleurs thématiques par variable (0: Indigo, 1: Emeraude, 2: Ambre)
+            const varThemes = [
+                { label: 'text-indigo-400', badge: 'bg-indigo-500/10 border-indigo-500/20', val: 'text-indigo-200' },
+                { label: 'text-emerald-400', badge: 'bg-emerald-500/10 border-emerald-500/20', val: 'text-emerald-200' },
+                { label: 'text-amber-400', badge: 'bg-amber-500/10 border-amber-500/20', val: 'text-amber-200' }
+            ];
+
+            listEl.innerHTML = appState.players.map(player => {
+                const hasNotes = player.notes && player.notes.trim().length > 0;
+
+                const variablesHtml = [0, 1, 2].map(idx => {
+                    const varName = escapeHtml(appState.variables[idx]);
+                    const val = player.values[idx];
+                    const theme = varThemes[idx];
+
+                    return `
+                        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-2 flex flex-col justify-between">
+                            <!-- Nom de la variable + bouton d'ajustement rapide -->
+                            <div class="flex items-center justify-between gap-1 mb-1.5 px-0.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider ${theme.label} truncate" title="${varName}">
+                                    ${varName}
+                                </span>
+                                <button onclick="openAdjustModal('${player.id}', ${idx})" title="Ajustement rapide (+/-)"
+                                    class="text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded-md border border-slate-700/70 transition-colors">
+                                    ±
+                                </button>
+                            </div>
+
+                            <!-- Contrôleur tactile : [-1] [Valeur cliquable] [+1] -->
+                            <div class="flex items-center justify-between gap-1">
+                                <button onclick="updatePlayerValue('${player.id}', ${idx}, -1)" aria-label="Diminuer ${varName}"
+                                    class="w-9 h-9 rounded-lg bg-slate-800/90 hover:bg-rose-950/70 active:bg-rose-900 text-slate-300 hover:text-rose-300 font-bold text-lg flex items-center justify-center border border-slate-700/60 transition-colors shrink-0">
+                                    −
+                                </button>
+
+                                <button onclick="openAdjustModal('${player.id}', ${idx})" title="Cliquer pour modifier"
+                                    class="flex-1 h-9 rounded-lg ${theme.badge} border flex items-center justify-center font-bold text-base ${theme.val} hover:brightness-125 transition-all px-1 overflow-hidden">
+                                    <span class="truncate">${val}</span>
+                                </button>
+
+                                <button onclick="updatePlayerValue('${player.id}', ${idx}, 1)" aria-label="Augmenter ${varName}"
+                                    class="w-9 h-9 rounded-lg bg-slate-800/90 hover:bg-emerald-950/70 active:bg-emerald-900 text-slate-300 hover:text-emerald-300 font-bold text-lg flex items-center justify-center border border-slate-700/60 transition-colors shrink-0">
+                                    +
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <article class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-lg transition-all">
+                        <!-- En-tête de la carte joueur -->
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                <button id="player-name-${player.id}" onclick="startEditPlayerName('${player.id}')" title="Cliquer pour renommer"
+                                    class="text-left font-bold text-base text-white hover:text-amber-300 truncate flex items-center gap-1.5 group">
+                                    <span class="truncate">${escapeHtml(player.name)}</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-600 group-hover:text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                                </button>
+                            </div>
+
+                            <!-- Actions : Notes + Supprimer -->
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openNotesModal('${player.id}')"
+                                    class="relative flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${hasNotes 
+                                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25' 
+                                        : 'bg-slate-800 text-slate-300 border-slate-700/80 hover:bg-slate-750'}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <span>Notes</span>
+                                    ${hasNotes ? '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>' : ''}
+                                </button>
+
+                                <button onclick="confirmDeletePlayer('${player.id}')" title="Supprimer le joueur"
+                                    class="p-2 rounded-xl text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Grille des 3 variables (1 colonne sur très petit écran, 3 colonnes dès 360px) -->
+                        <div class="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2">
+                            ${variablesHtml}
+                        </div>
+
+                        <!-- Aperçu rapide de la note si présente -->
+                        ${hasNotes ? `
+                            <div onclick="openNotesModal('${player.id}')" class="mt-2.5 pt-2 border-t border-slate-800/80 flex items-start gap-1.5 cursor-pointer group">
+                                <span class="text-[11px] text-amber-500/80 font-semibold shrink-0">Note :</span>
+                                <p class="text-xs text-slate-400 group-hover:text-slate-300 line-clamp-1">${escapeHtml(player.notes)}</p>
+                            </div>
+                        ` : ''}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        /* =====================================================================
+           GESTION DES MODALES
+           ===================================================================== */
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- MODALE 1 : VARIABLES GLOBALES ---
+        function openVariablesModal() {
+            document.getElementById('input-var-0').value = appState.variables[0];
+            document.getElementById('input-var-1').value = appState.variables[1];
+            document.getElementById('input-var-2').value = appState.variables[2];
+            openModal('variables-modal');
+        }
+
+        function applyPreset(v0, v1, v2) {
+            document.getElementById('input-var-0').value = v0;
+            document.getElementById('input-var-1').value = v1;
+            document.getElementById('input-var-2').value = v2;
+        }
+
+        function saveVariables() {
+            const v0 = document.getElementById('input-var-0').value.trim() || 'Var 1';
+            const v1 = document.getElementById('input-var-1').value.trim() || 'Var 2';
+            const v2 = document.getElementById('input-var-2').value.trim() || 'Var 3';
+
+            appState.variables = [v0, v1, v2];
+            saveState();
+            renderAll();
+            closeModal('variables-modal');
+            showToast('Variables mises à jour');
+        }
+
+        // --- MODALE 2 : AJUSTEMENT RAPIDE (+/-) ---
+        function openAdjustModal(playerId, varIndex) {
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            activeAdjustContext = { playerId, varIndex };
+            const varName = appState.variables[varIndex];
+            const currentVal = player.values[varIndex];
+
+            document.getElementById('adjust-modal-title').textContent = `${varName} — ${player.name}`;
+            document.getElementById('adjust-modal-subtitle').textContent = `Valeur actuelle : ${currentVal}`;
+            document.getElementById('adjust-custom-input').value = '';
+            openModal('adjust-modal');
+        }
+
+        function quickApplyDelta(delta) {
+            const { playerId, varIndex } = activeAdjustContext;
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            player.values[varIndex] = (Number(player.values[varIndex]) || 0) + delta;
+            saveState();
+            renderPlayers();
+            
+            // Mettre à jour le sous-titre sans fermer pour permettre des clics en chaîne
+            document.getElementById('adjust-modal-subtitle').textContent = `Valeur actuelle : ${player.values[varIndex]}`;
+            showToast(`${delta > 0 ? '+' + delta : delta} ${appState.variables[varIndex]}`);
+        }
+
+        function applyCustomOperation(mode) {
+            const inputEl = document.getElementById('adjust-custom-input');
+            const rawVal = parseInt(inputEl.value, 10);
+            if (isNaN(rawVal)) {
+                closeModal('adjust-modal');
+                return;
+            }
+
+            const { playerId, varIndex } = activeAdjustContext;
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const current = Number(player.values[varIndex]) || 0;
+            if (mode === 'add') player.values[varIndex] = current + rawVal;
+            else if (mode === 'sub') player.values[varIndex] = current - rawVal;
+            else if (mode === 'set') player.values[varIndex] = rawVal;
+
+            saveState();
+            renderPlayers();
+            closeModal('adjust-modal');
+            showToast(`${appState.variables[varIndex]} mis à jour`);
+        }
+
+        // --- MODALE 3 : NOTES DU JOUEUR ---
+        function openNotesModal(playerId) {
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            activeNotePlayerId = playerId;
+            document.getElementById('notes-modal-title').textContent = `Notes — ${player.name}`;
+            document.getElementById('notes-textarea').value = player.notes || '';
+            openModal('notes-modal');
+            setTimeout(() => document.getElementById('notes-textarea').focus(), 100);
+        }
+
+        function savePlayerNote() {
+            const player = appState.players.find(p => p.id === activeNotePlayerId);
+            if (!player) return;
+
+            player.notes = document.getElementById('notes-textarea').value;
+            saveState();
+            renderPlayers();
+            closeModal('notes-modal');
+            showToast('Notes enregistrées');
+        }
+
+        function clearCurrentNote() {
+            document.getElementById('notes-textarea').value = '';
+        }
+
+        // --- MODALE 4 : EXPORT / IMPORT ---
+        function openDataModal(mode) {
+            currentDataMode = mode;
+            const titleEl = document.getElementById('data-modal-title');
+            const descEl = document.getElementById('data-modal-desc');
+            const textareaEl = document.getElementById('data-textarea');
+            const btnEl = document.getElementById('data-action-btn');
+
+            if (mode === 'export') {
+                titleEl.textContent = 'Exporter la sauvegarde';
+                descEl.textContent = 'Copiez ce texte JSON pour sauvegarder vos joueurs ou les transférer.';
+                textareaEl.value = JSON.stringify(appState);
+                textareaEl.readOnly = true;
+                btnEl.textContent = 'Copier le texte';
+                btnEl.className = 'flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm';
+            } else {
+                titleEl.textContent = 'Importer une sauvegarde';
+                descEl.textContent = 'Collez ci-dessous un code JSON précédemment exporté.';
+                textareaEl.value = '';
+                textareaEl.readOnly = false;
+                btnEl.textContent = 'Charger les données';
+                btnEl.className = 'flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm';
+            }
+            openModal('data-modal');
+        }
+
+        function handleDataAction() {
+            const textareaEl = document.getElementById('data-textarea');
+            if (currentDataMode === 'export') {
+                textareaEl.select();
+                textareaEl.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    showToast('Sauvegarde copiée dans le presse-papiers');
+                    closeModal('data-modal');
+                } catch (err) {
+                    showToast('Sélectionnez le texte manuellement pour copier');
+                }
+            } else {
+                try {
+                    const parsed = JSON.parse(textareaEl.value.trim());
+                    if (!parsed || !Array.isArray(parsed.variables) || !Array.isArray(parsed.players)) {
+                        throw new Error('Format invalide');
+                    }
+                    appState = {
+                        variables: parsed.variables.slice(0, 3),
+                        players: parsed.players
+                    };
+                    saveState();
+                    renderAll();
+                    closeModal('data-modal');
+                    showToast('Données importées avec succès');
+                } catch (err) {
+                    showToast('Code JSON invalide');
+                }
+            }
+        }
+
+        // --- MODALE 5 : CONFIRMATIONS ---
+        function confirmDeletePlayer(playerId) {
+            const player = appState.players.find(p => p.id === playerId);
+            if (!player) return;
+
+            document.getElementById('confirm-title').textContent = `Supprimer ${player.name} ?`;
+            document.getElementById('confirm-message').textContent = 'Ses compteurs et ses notes seront définitivement effacés.';
+            
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                appState.players = appState.players.filter(p => p.id !== playerId);
+                saveState();
+                renderAll();
+                closeModal('confirm-modal');
+                showToast(`${player.name} supprimé`);
+            };
+            openModal('confirm-modal');
+        }
+
+        function confirmResetAll() {
+            document.getElementById('confirm-title').textContent = 'Tout réinitialiser ?';
+            document.getElementById('confirm-message').textContent = 'Tous les joueurs seront supprimés et les variables remises par défaut.';
+            
+            const yesBtn = document.getElementById('confirm-yes-btn');
+            yesBtn.onclick = () => {
+                appState = {
+                    variables: ['Niveau', 'XP', 'Or'],
+                    players: []
+                };
+                saveState();
+                renderAll();
+                closeModal('confirm-modal');
+                showToast('Application réinitialisée');
+            };
+            openModal('confirm-modal');
+        }
+
+        // Notification Toast
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-text').textContent = message;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+    </script>
+</body>
+</html>
